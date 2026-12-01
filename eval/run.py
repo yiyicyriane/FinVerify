@@ -6,7 +6,8 @@
 Reads   results/<run_id>/predictions.jsonl, data/ground_truth.json,
         data/cleaned_filings/*.json, manifests/metric_rules.json, manifests/experiment_config.json
 Writes  results/<run_id>/eval/verification.jsonl   one evidence trail per test/dev prediction
-        results/<run_id>/eval/summary.json         headline + robustness metrics, error taxonomy,
+        results/<run_id>/eval/summary.json         headline + robustness metrics, statistics
+                                                   (Wilson, McNemar, cluster bootstrap), error taxonomy,
                                                    controls (toys, negative control, naive
                                                    baseline, run-to-run stability)
         results/<run_id>/eval/summary.md           the same as tables
@@ -27,6 +28,7 @@ from eval import rules as R
 from eval.controls import naive_baseline, negative_control, stability, toy_check
 from eval.error_taxonomy import build_cases, taxonomy_summary, write_sheet
 from eval.metrics import evaluable_records, render_markdown, summarize
+from eval.stats import compute as compute_stats
 from eval.verifier import verify_record
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -117,12 +119,15 @@ def main(argv=None) -> int:
                                repeats=rules.raw["robustness"]["stability_repeats"]),
     }
 
+    statistics = compute_stats(ev["rows"], selected, rules, versions=versions, ratios=ratios)
+
     summary = {"run_id": args.run_id, "split": head["split"], "repeat_idx": head["repeat_idx"],
                "oracle_ok": oracle_ok, "headline": main_summary, "robustness": robust_summary,
-               "error_taxonomy": taxonomy, "controls": controls}
+               "statistics": statistics, "error_taxonomy": taxonomy, "controls": controls}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     md = render_markdown(main_summary, robust_summary, run_id=args.run_id, split=head["split"],
-                         repeat=head["repeat_idx"], oracle_ok=oracle_ok, taxonomy=taxonomy, controls=controls)
+                         repeat=head["repeat_idx"], oracle_ok=oracle_ok, taxonomy=taxonomy, controls=controls,
+                         stats=statistics)
     (out_dir / "summary.md").write_text(md, encoding="utf-8")
     if not args.quiet:
         print(md)

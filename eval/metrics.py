@@ -246,9 +246,54 @@ def _controls_lines(controls: dict, main: dict, versions: List[str], ratios: Lis
     return lines
 
 
+def _ci(pair) -> str:
+    lo, hi = pair
+    return "n/a" if lo is None else f"[{100 * lo:.1f}%, {100 * hi:.1f}%]"
+
+
+def _pp(x) -> str:
+    return "n/a" if x is None else f"{100 * x:+.1f} pp"
+
+
+def _pp_ci(pair) -> str:
+    lo, hi = pair
+    return f"[{100 * lo:+.1f}, {100 * hi:+.1f}] pp"
+
+
+def _comparison_rows(comparisons: dict) -> List[str]:
+    rows = ["| Comparison | X correct | Y correct | Difference X - Y | Company bootstrap 95% CI "
+            "| Only X correct | Only Y correct | Exact McNemar p |",
+            "|---|---|---|---|---|---|---|---|"]
+    for name, c in comparisons.items():
+        rows.append(f"| {name} | {c['x_correct']}/{c['n']} | {c['y_correct']}/{c['n']} | {_pp(c['difference'])} "
+                    f"| {_pp_ci(c['cluster_bootstrap'])} | {c['only_x_correct']} | {c['only_y_correct']} "
+                    f"| {c['mcnemar_p']:.3g} |")
+    return rows
+
+
+def _stats_lines(stats: dict, versions: List[str]) -> List[str]:
+    b = stats["bootstrap"]
+    lines = ["", "## Uncertainty and paired comparisons", "",
+             "| Version | Accuracy | Wilson 95% CI | Company bootstrap 95% CI |", "|---|---|---|---|"]
+    for v in versions:
+        s = stats["versions"][v]
+        lines.append(f"| {v} | {_kn(s['correct'], s['n'])} | {_ci(s['wilson'])} | {_ci(s['cluster_bootstrap'])} |")
+    lines += ["", "Pre-specified comparisons (1% tolerance, same records):", ""]
+    lines += _comparison_rows(stats["comparisons"])
+    exp = stats["exploratory"]
+    lines += ["", f"EXPLORATORY, not pre-specified: the same comparisons at {100 * exp['tolerance']:g}% "
+              "tolerance (from the sensitivity table), where LLM arithmetic imprecision shows:", ""]
+    lines += _comparison_rows(exp["comparisons"])
+    lines += ["", f"Company bootstrap: {b['clusters']} companies resampled with replacement, {b['draws']:,} draws, "
+              f"seed {b['seed']}; with so few clusters the intervals are rough. Records within a filing and "
+              "filings within a company are not independent, while the exact McNemar test assumes independent "
+              "pairs. Repeats are identical (temperature 0, fixed seed), so they add no sampling information."]
+    return lines
+
+
 def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat: int,
                     oracle_ok: Optional[bool], taxonomy: Optional[dict] = None,
-                    controls: Optional[dict] = None) -> str:
+                    controls: Optional[dict] = None, stats: Optional[dict] = None) -> str:
     versions = list(main["versions"])
     ratios = list(next(iter(main["versions"].values()))["per_ratio"]) if versions else []
     lines = [
@@ -278,6 +323,8 @@ def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat
         pr = main["versions"][v]["per_ratio"]
         lines.append(f"| {v} | " + " | ".join(_kn(pr[r]["correct"], pr[r]["n"]) for r in ratios) + " |")
 
+    if stats:
+        lines += _stats_lines(stats, versions)
     lines += _secondary_lines(main, versions)
     if taxonomy:
         lines += _taxonomy_lines(taxonomy, versions)
@@ -320,5 +367,5 @@ def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat
                   + ("100% as required." if oracle_ok else "NOT 100%: scoring or pipeline bug, results not usable.")]
     lines += ["", "Verified = ratio correct and every input correct and found in the cited row. "
               "Correct but unsupported = ratio correct but some input wrong or not where the model cited it.",
-              "No confidence intervals or significance tests yet (later phase).", ""]
+              "" if stats else "No confidence intervals or significance tests in this rendering.", ""]
     return "\n".join(lines)

@@ -951,6 +951,337 @@
    }
   }
  },
+ "statistics": {
+  "confidence": 0.95,
+  "versions": {
+   "A": {
+    "correct": 49,
+    "n": 52,
+    "accuracy": 0.9423076923076923,
+    "wilson": [
+     0.8435748863103925,
+     0.9801858278877293
+    ],
+    "cluster_bootstrap": [
+     0.8653846153846154,
+     1.0
+    ],
+    "per_ratio": {
+     "current_ratio": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "gross_profit_margin": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roa": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roe": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     }
+    }
+   },
+   "B": {
+    "correct": 49,
+    "n": 52,
+    "accuracy": 0.9423076923076923,
+    "wilson": [
+     0.8435748863103925,
+     0.9801858278877293
+    ],
+    "cluster_bootstrap": [
+     0.8653846153846154,
+     1.0
+    ],
+    "per_ratio": {
+     "current_ratio": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "gross_profit_margin": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roa": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roe": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     }
+    }
+   },
+   "C": {
+    "correct": 50,
+    "n": 52,
+    "accuracy": 0.9615384615384616,
+    "wilson": [
+     0.8701881084254424,
+     0.9893882889986847
+    ],
+    "cluster_bootstrap": [
+     0.8846153846153846,
+     1.0
+    ],
+    "per_ratio": {
+     "current_ratio": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "gross_profit_margin": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "roa": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roe": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     }
+    }
+   },
+   "C_tool": {
+    "correct": 50,
+    "n": 52,
+    "accuracy": 0.9615384615384616,
+    "wilson": [
+     0.8701881084254424,
+     0.9893882889986847
+    ],
+    "cluster_bootstrap": [
+     0.8846153846153846,
+     1.0
+    ],
+    "per_ratio": {
+     "current_ratio": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "gross_profit_margin": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "roa": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     },
+     "roe": {
+      "correct": 12,
+      "n": 13,
+      "wilson": [
+       0.6668604907890043,
+       0.9862895787574435
+      ]
+     }
+    }
+   },
+   "D": {
+    "correct": 52,
+    "n": 52,
+    "accuracy": 1.0,
+    "wilson": [
+     0.9312077638761377,
+     0.9999999999999999
+    ],
+    "cluster_bootstrap": [
+     1.0,
+     1.0
+    ],
+    "per_ratio": {
+     "current_ratio": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "gross_profit_margin": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "roa": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     },
+     "roe": {
+      "correct": 13,
+      "n": 13,
+      "wilson": [
+       0.7719046276458017,
+       1.0
+      ]
+     }
+    }
+   }
+  },
+  "comparisons": {
+   "A vs C": {
+    "n": 52,
+    "x_correct": 49,
+    "y_correct": 50,
+    "difference": -0.019230769230769232,
+    "only_x_correct": 0,
+    "only_y_correct": 1,
+    "mcnemar_p": 1.0,
+    "cluster_bootstrap": [
+     -0.05769230769230771,
+     0.0
+    ]
+   },
+   "B vs C": {
+    "n": 52,
+    "x_correct": 49,
+    "y_correct": 50,
+    "difference": -0.019230769230769232,
+    "only_x_correct": 0,
+    "only_y_correct": 1,
+    "mcnemar_p": 1.0,
+    "cluster_bootstrap": [
+     -0.05769230769230771,
+     0.0
+    ]
+   },
+   "A vs B": {
+    "n": 52,
+    "x_correct": 49,
+    "y_correct": 49,
+    "difference": 0.0,
+    "only_x_correct": 0,
+    "only_y_correct": 0,
+    "mcnemar_p": 1.0,
+    "cluster_bootstrap": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "exploratory": {
+   "tolerance": 0.001,
+   "note": "not pre-specified; exploratory only",
+   "comparisons": {
+    "A vs C": {
+     "n": 52,
+     "x_correct": 41,
+     "y_correct": 49,
+     "difference": -0.15384615384615385,
+     "only_x_correct": 0,
+     "only_y_correct": 8,
+     "mcnemar_p": 0.0078125,
+     "cluster_bootstrap": [
+      -0.25,
+      -0.06818181818181823
+     ]
+    },
+    "B vs C": {
+     "n": 52,
+     "x_correct": 42,
+     "y_correct": 49,
+     "difference": -0.1346153846153846,
+     "only_x_correct": 0,
+     "only_y_correct": 7,
+     "mcnemar_p": 0.015625,
+     "cluster_bootstrap": [
+      -0.1964285714285714,
+      -0.0625
+     ]
+    },
+    "A vs B": {
+     "n": 52,
+     "x_correct": 41,
+     "y_correct": 42,
+     "difference": -0.019230769230769232,
+     "only_x_correct": 3,
+     "only_y_correct": 4,
+     "mcnemar_p": 1.0,
+     "cluster_bootstrap": [
+      -0.125,
+      0.07142857142857151
+     ]
+    }
+   }
+  },
+  "bootstrap": {
+   "clusters": 7,
+   "draws": 10000,
+   "seed": 7380
+  }
+ },
  "error_taxonomy": {
   "agent_failure": {
    "A": {

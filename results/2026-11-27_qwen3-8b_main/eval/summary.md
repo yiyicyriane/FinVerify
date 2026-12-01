@@ -22,6 +22,34 @@ Split `test`, repeat 1. Metric rules v1.1 (manifests/metric_rules.json, docs/met
 | C_tool | 100.0% (13/13) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) |
 | D | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) |
 
+## Uncertainty and paired comparisons
+
+| Version | Accuracy | Wilson 95% CI | Company bootstrap 95% CI |
+|---|---|---|---|
+| A | 94.2% (49/52) | [84.4%, 98.0%] | [86.5%, 100.0%] |
+| B | 94.2% (49/52) | [84.4%, 98.0%] | [86.5%, 100.0%] |
+| C | 96.2% (50/52) | [87.0%, 98.9%] | [88.5%, 100.0%] |
+| C_tool | 96.2% (50/52) | [87.0%, 98.9%] | [88.5%, 100.0%] |
+| D | 100.0% (52/52) | [93.1%, 100.0%] | [100.0%, 100.0%] |
+
+Pre-specified comparisons (1% tolerance, same records):
+
+| Comparison | X correct | Y correct | Difference X - Y | Company bootstrap 95% CI | Only X correct | Only Y correct | Exact McNemar p |
+|---|---|---|---|---|---|---|---|
+| A vs C | 49/52 | 50/52 | -1.9 pp | [-5.8, +0.0] pp | 0 | 1 | 1 |
+| B vs C | 49/52 | 50/52 | -1.9 pp | [-5.8, +0.0] pp | 0 | 1 | 1 |
+| A vs B | 49/52 | 49/52 | +0.0 pp | [+0.0, +0.0] pp | 0 | 0 | 1 |
+
+EXPLORATORY, not pre-specified: the same comparisons at 0.1% tolerance (from the sensitivity table), where LLM arithmetic imprecision shows:
+
+| Comparison | X correct | Y correct | Difference X - Y | Company bootstrap 95% CI | Only X correct | Only Y correct | Exact McNemar p |
+|---|---|---|---|---|---|---|---|
+| A vs C | 41/52 | 49/52 | -15.4 pp | [-25.0, -6.8] pp | 0 | 8 | 0.00781 |
+| B vs C | 42/52 | 49/52 | -13.5 pp | [-19.6, -6.2] pp | 0 | 7 | 0.0156 |
+| A vs B | 41/52 | 42/52 | -1.9 pp | [-12.5, +7.1] pp | 3 | 4 | 1 |
+
+Company bootstrap: 7 companies resampled with replacement, 10,000 draws, seed 7380; with so few clusters the intervals are rough. Records within a filing and filings within a company are not independent, while the exact McNemar test assumes independent pairs. Repeats are identical (temperature 0, fixed seed), so they add no sampling information.
+
 ## Secondary metrics: inputs and formula
 
 | Version | Extraction (value+period+unit) | Value | Period (year column) | Unit | Period date label | Number in cited row | Formula | Arithmetic | Not in cited statement | Deviation from own inputs (median / max / >0.1%) |
@@ -146,4 +174,4 @@ Stand-in for the plan's industry median: the 7 companies are in 7 different indu
 - D (XBRL inputs + Python calculator): 100% as required.
 
 Verified = ratio correct and every input correct and found in the cited row. Correct but unsupported = ratio correct but some input wrong or not where the model cited it.
-No confidence intervals or significance tests yet (later phase).
+

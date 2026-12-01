@@ -206,6 +206,11 @@ deliberately not tuned for that, since it is the behaviour being measured.
 
 ## Proposed metric rules (to agree before the formal run)
 
+> Agreed and locked on 2026-12-01 as `manifests/metric_rules.json`, explained in
+> `docs/metric_rules.md` (same substance as below, plus the near-zero absolute
+> tolerance, coverage, secondary metrics, controls and statistics). Kept here as
+> the original proposal.
+
 * Same denominator for every version: all ground-truth-available (filing x ratio)
   records of the split.
 * Correct = a value within the tolerance (proposed: relative error <= 1%).

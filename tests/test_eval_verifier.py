@@ -71,8 +71,35 @@ class VerifierTests(unittest.TestCase):
         self.assertFalse(item["checks"]["value_correct"])
         self.assertTrue(item["checks"]["period_label_correct"])
         self.assertFalse(item["checks"]["period_correct"])
+        self.assertEqual(item["checks"]["period_basis"], "column")
         self.assertTrue(item["trail"]["other_year_value"])
         self.assertTrue(item["trail"]["in_cited_row"])
+
+    def test_right_column_with_a_wrong_date_is_not_a_period_error(self):
+        # rules v1.1, the HD case: header says "Fiscal 2024", model guesses the date
+        pred, gt, filing = toy_case("roe")
+        set_item(pred, "net_income", period_end="2025-02-01")
+        out = self.verify(pred, gt, filing)
+        self.assertEqual(out["verification_status"], "verified")
+        item = next(i for i in out["items"] if i["input"] == "net_income")
+        self.assertFalse(item["checks"]["period_label_correct"])
+        self.assertTrue(item["checks"]["period_correct"])
+        self.assertTrue(item["item_correct"])
+        s = summarize([out], self.rules, selected_filings={TOY: "TOY"}, gt_status={(TOY, "roe"): "available"},
+                      versions=["B"], ratios=["roe"])
+        self.assertEqual(s["versions"]["B"]["items_period_label_wrong"], 1)
+
+    def test_number_from_another_row_keeps_its_column(self):
+        pred, gt, filing = toy_case("roa")
+        set_item(pred, "net_income", value_reported=70)  # "Operating income" 2025, cited as "Net income"
+        pred["predicted_ratio"] = 70 / 500
+        out = self.verify(pred, gt, filing)
+        item = next(i for i in out["items"] if i["input"] == "net_income")
+        self.assertFalse(item["trail"]["in_cited_row"])
+        self.assertEqual(item["trail"]["column_evidence"], "elsewhere")
+        self.assertTrue(item["checks"]["period_correct"])
+        self.assertFalse(item["checks"]["value_correct"])
+        self.assertEqual(out["verification_status"], "mismatch")
 
     def test_wrong_scale_is_a_unit_error(self):
         pred, gt, filing = toy_case("current_ratio")
@@ -103,6 +130,7 @@ class VerifierTests(unittest.TestCase):
         out = self.verify(pred, gt, filing)
         item = next(i for i in out["items"] if i["input"] == "cost_of_revenue")
         self.assertFalse(item["trail"]["found_anywhere"])
+        self.assertEqual(item["checks"]["period_basis"], "label")  # nothing in the text to read a column from
         self.assertEqual(out["verification_status"], "mismatch")
 
     def test_net_income_cited_from_cash_flow_statement_is_fine(self):

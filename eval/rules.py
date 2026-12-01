@@ -160,8 +160,9 @@ def _iso(d) -> Optional[date]:
 def period_label_matches(claimed: Optional[str], gt_period_end: str, rules: Rules) -> bool:
     """Claimed period end within 7 days of the ground truth (52/53-week fiscal years).
 
-    This is only the label half of "period correct"; the other half (the number is
-    not the other year's column) needs the filing text and is checked by the verifier.
+    Since rules v1.1 this is the separate "period label" check. Whether the right
+    period was used is decided by the year column of the number (eval/verifier.py);
+    this date check decides only when the number cannot be found in the text.
     """
     a, b = _iso(claimed), _iso(gt_period_end)
     if a is None or b is None:

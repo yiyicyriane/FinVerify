@@ -96,6 +96,9 @@ def summarize(rows: Iterable[dict], rules: R.Rules, *, selected_filings: Dict[st
             "median_relative_error": statistics.median(rel) if rel else None,
             "max_relative_error": max(rel) if rel else None,
             "median_absolute_error": statistics.median(abs_) if abs_ else None,
+            "items_period_label_wrong": sum(
+                1 for r in ev_rows for i in r.get("items") or []
+                if (i.get("checks") or {}).get("period_label_correct") is False),
             "per_ratio": per_ratio,
         }
         out["failure_buckets"]["agent_failure"][v] = len(ev_rows) - len(correct)
@@ -169,6 +172,9 @@ def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat
     for v in versions:
         verdicts = ", ".join(f"{k} {n}" for k, n in sorted(main["versions"][v]["verdicts"].items()))
         lines.append(f"- {v}: {verdicts}")
+    lines += ["", "Inputs whose claimed period date is off by more than 7 days although the number "
+              "may be right (metadata check, not counted as an error since rules v1.1): "
+              + ", ".join(f"{v} {main['versions'][v]['items_period_label_wrong']}" for v in versions)]
 
     lines += ["", f"## Robustness: without {', '.join(robust['excluded_companies'])}", "",
               "| Version | Conditional accuracy |", "|---|---|"]

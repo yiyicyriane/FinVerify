@@ -1,7 +1,17 @@
 {
   "description": "FinVerify scoring rules for the analysis. Locked before any accuracy number on the test split was computed; the git commit that adds this file is the record of when. Human-readable version with the reasons: docs/metric_rules.md. Supersedes manifests/experiment_config.json -> proposed_metric_rules.",
-  "version": "v1",
+  "version": "v1.1",
   "locked_on": "2026-12-01",
+  "changes": [
+    {
+      "version": "v1.1",
+      "date": "2026-12-01",
+      "after_seeing_results": true,
+      "affects_headline_accuracy": false,
+      "what": "extraction_item.period_correct is now decided by the year column the number was taken from; whether the claimed period_end date is within period_max_days becomes a separate check, period_label_correct.",
+      "why": "HD's income statement header shows only 'Fiscal 2024', with no date, so a model that picks the right column cannot know the exact fiscal year-end and writes e.g. 2024-12-31 instead of 2025-02-02. Under v1 that counted as a period selection error although the right year's number was used. The plan defines period selection as not using another year's number, which is what v1.1 measures."
+    }
+  ],
 
   "unit_of_analysis": "one (filing x ratio) record; a filing contributes up to 4 records",
 
@@ -68,11 +78,13 @@
     "applies_to": "every input item a version reports (A reports its items too; B, C and C_tool share one extraction per record)",
     "value_correct": "|value_usd - gt_value| <= 0.5 x the statement's disclosed rounding unit (read from the cleaned filing's unit_note, e.g. $0.5 million for 'In millions'; 'units' if no scale word)",
     "period_max_days": 7,
-    "period_correct": "claimed period_end within period_max_days of the ground-truth period_end (52/53-week fiscal years) AND the number is not the other fiscal year's value",
+    "period_correct": "the number was taken from the target year's column. Column evidence, first that exists: (1) the cited row, (2) the ground-truth row, (3) any other cell holding the number in the filing's statements. If the number appears nowhere in the text (or the item comes from XBRL), fall back to period_label_correct.",
+    "period_label_correct": "claimed period_end within period_max_days of the ground-truth period_end (52/53-week fiscal years); reported separately as a metadata check, not part of item_correct",
     "unit_correct": "the claimed scale equals the statement's disclosed scale",
     "item_correct": "value_correct AND period_correct AND unit_correct (concept is judged through the value: a correct number from the target line)",
     "extraction_accuracy": "items correct / items required, per version and ratio",
-    "period_selection_accuracy": "items with period_correct / items with a claimed period"
+    "period_selection_accuracy": "items with period_correct / items reported",
+    "period_label_accuracy": "items with period_label_correct / items reported (secondary, metadata only)"
   },
   "formula": {
     "rule": "recompute the ratio from the version's own reported items with the defined formula (agent/calculator.py). If the prediction is within ratio_tolerance of that recomputation, formula and arithmetic are correct. Otherwise, if it matches a listed alternative definition, it is a Formula/Definition error; otherwise an Arithmetic error.",

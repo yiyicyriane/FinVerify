@@ -6,6 +6,8 @@ For every (filing x ratio) prediction this builds a trail a person can follow:
                verdict from the locked rules (eval/rules.py)
   item level   for each input the version reported:
                  checks   value / period / unit against the XBRL ground-truth input
+                          (period = the year column the number came from, rules v1.1;
+                          the claimed date is a separate period_label check)
                  trail    is the cited number really in the cleaned statement: in the
                           cited row? in which year column? anywhere else?
                  truth    where the ground-truth number sits in the statement
@@ -186,7 +188,7 @@ def verify_item(name: str, item: Optional[dict], gt_input: dict, filing: Optiona
         unit_correct = disclosed is not None and item.get("scale") == disclosed
 
     trail = None
-    other_year_value = False
+    period_from_column = None  # True/False once the text shows which year column the number is in
     grounded = origin == "xbrl"
     if origin == "filing" and reported is not None and filing:
         cited_name = item.get("source_statement")
@@ -208,10 +210,21 @@ def verify_item(name: str, item: Optional[dict], gt_input: dict, filing: Optiona
         hits_expected = hits_cited if cited_name == exp_name else find_number(exp_stmt, reported)
         in_truth_rows = [h for h in hits_expected if h["row"] in truth_row_idx and not h["sign_flipped"]]
         same_cell_as_truth = any(h["offset"] == exp_off for h in in_truth_rows)
-        if grounded and exp_off not in cited_offsets:
-            other_year_value = True
-        elif in_truth_rows and not same_cell_as_truth:
-            other_year_value = True
+
+        # Period (rules v1.1): which year column the number came from. Evidence in order:
+        # the cited row, the ground-truth row, any other cell holding the number.
+        anywhere = [h for h in hits_cited if not h["sign_flipped"]] + \
+                   [h for hs in hits_other.values() for h in hs if not h["sign_flipped"]]
+        for basis, evidence in (("cited_row", in_cited_row), ("truth_row", in_truth_rows),
+                                ("elsewhere", anywhere)):
+            if evidence:
+                break
+        else:
+            basis, evidence = None, []
+        column_offsets = sorted({h["offset"] for h in evidence})
+        if evidence:
+            period_from_column = exp_off in column_offsets
+        other_year_value = period_from_column is False
 
         best_label = "exact" if "exact" in label_rows.values() else ("partial" if label_rows else None)
         trail = {
@@ -224,12 +237,18 @@ def verify_item(name: str, item: Optional[dict], gt_input: dict, filing: Optiona
             "hits_in_other_statements": hits_other,
             "found_anywhere": bool(hits_cited) or bool(hits_other),
             "same_cell_as_truth": same_cell_as_truth,
+            "column_evidence": basis,
+            "column_offsets": column_offsets,
             "other_year_value": other_year_value,
         }
 
-    period_correct = period_label_correct and not other_year_value
-    checks = {"value_correct": value_correct, "period_label_correct": period_label_correct,
-              "period_correct": period_correct, "unit_correct": unit_correct}
+    if period_from_column is None:  # number nowhere in the text, or an XBRL item: the date decides
+        period_correct, period_basis = period_label_correct, "label"
+    else:
+        period_correct, period_basis = period_from_column, "column"
+    checks = {"value_correct": value_correct, "period_correct": period_correct,
+              "period_basis": period_basis, "period_label_correct": period_label_correct,
+              "unit_correct": unit_correct}
     item_correct = value_correct and period_correct and unit_correct is not False
     out.update(checks=checks, trail=trail, item_correct=item_correct, grounded=grounded)
     return out

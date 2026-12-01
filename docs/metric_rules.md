@@ -1,9 +1,11 @@
-# Metric rules (v1, locked 2026-12-01)
+# Metric rules (v1.1)
 
-These rules decide when a prediction counts as correct. They were fixed **before**
-any accuracy number on the test split was computed; the git commit that adds this
-file and `manifests/metric_rules.json` is the record of that. The JSON file is what
-the code reads (`eval/rules.py`); this page explains the choices.
+These rules decide when a prediction counts as correct. Version v1 was fixed
+**before** any accuracy number on the test split was computed; the git commit that
+added this file and `manifests/metric_rules.json` is the record of that. One
+secondary rule was changed afterwards (v1.1, see the change log at the end); the
+headline accuracy rule has not changed. The JSON file is what the code reads
+(`eval/rules.py`); this page explains the choices.
 
 They replace the draft in `manifests/experiment_config.json -> proposed_metric_rules`
 and keep its substance: same denominator for every version, abstentions and
@@ -64,9 +66,14 @@ line or a wrong period almost always fails.
 
 - **Value correct**: within half of the statement's disclosed rounding unit
   (read from the cleaned filing's unit note, e.g. $0.5 million for "In millions").
-- **Period correct**: claimed period end within 7 days of the ground-truth period end
-  (52/53-week fiscal years end on different days) **and** the number is not the
-  other year's column.
+- **Period correct** (v1.1): the number was taken from the target year's column.
+  The column is read from the cited row; if the number is not there, from the
+  ground-truth row; otherwise from any other cell that holds the number. Only when
+  the number appears nowhere in the text (or comes from XBRL, as in D) does the
+  claimed date decide.
+- **Period label correct** (separate metadata check): claimed period end within
+  7 days of the ground-truth period end (52/53-week fiscal years end on different
+  days). Reported on its own; it does not make an input wrong.
 - **Unit correct**: claimed scale equals the statement's disclosed scale.
 - **Extraction accuracy**: all three correct. The concept is judged through the
   value: the right number from the target line.
@@ -103,3 +110,10 @@ and A vs B on paired records; a company-level cluster bootstrap (10,000 draws,
 seed 7380). With only 7 companies the bootstrap is rough, and records within a
 company are not independent. These are limitations. Every p-value is reported next
 to the accuracy difference and its interval.
+
+## Change log
+
+| Version | Date | Change | Why |
+|---|---|---|---|
+| v1 | 2026-12-01 | Rules locked before scoring | |
+| v1.1 | 2026-12-01, after the first results | "Period correct" is decided by the year column of the number; the claimed date became a separate "period label" check | HD's income statement header says only "Fiscal 2024", with no date. Models took the right year's number but wrote a guessed date (2024-12-31 instead of 2025-02-02), which v1 counted as a period error. The plan defines period selection as not using another year's number, which v1.1 measures. Headline accuracy is unaffected; only the secondary metrics and the verified / correct-but-unsupported split change. |

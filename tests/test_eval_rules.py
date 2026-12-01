@@ -17,7 +17,11 @@ class ToleranceTests(unittest.TestCase):
         cls.rules = R.load_rules()
 
     def test_locked_values(self):
-        self.assertEqual(self.rules.version, "v1")
+        self.assertEqual(self.rules.version, "v1.1")
+        change = self.rules.raw["changes"][-1]
+        self.assertEqual(change["version"], "v1.1")
+        self.assertTrue(change["after_seeing_results"])
+        self.assertFalse(change["affects_headline_accuracy"])
         self.assertEqual(self.rules.relative, 0.01)
         self.assertEqual(self.rules.near_zero_threshold, 0.01)
         self.assertEqual(self.rules.absolute_when_near_zero, 0.0001)

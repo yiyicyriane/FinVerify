@@ -28,8 +28,9 @@ pip install -r requirements.txt                    # Python >= 3.10
 python -m unittest discover -s tests -t .          # offline, no model needed
 ```
 
-The data pipeline and the evaluation use the standard library only. Ollama is
-needed only to re-run the LLM versions (see Experiments below).
+The data pipeline and the evaluation use the standard library only; matplotlib is
+needed only for the figures. Ollama is needed only to re-run the LLM versions (see
+Experiments below).
 
 ## Reproduce the results
 
@@ -50,6 +51,14 @@ needed only to re-run the LLM versions (see Experiments below).
    `error_labels.csv` (error cases with the reviewers' labels) and
    `verification.jsonl` (one evidence trail per prediction; regenerated, not
    committed). The exit code is 1 if the oracle D is not 100%.
+4. **Figures** for the report and slides (needs matplotlib from `requirements.txt`):
+
+   ```bash
+   python -m eval.figures
+   ```
+
+   Writes four PNGs to `results/<run_id>/eval/figures/`; every number in them is
+   also in `summary.md`.
 
 ## Experiments (versions A / B / C / C_tool / D)
 

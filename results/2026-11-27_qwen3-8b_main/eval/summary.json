@@ -84,7 +84,8 @@
      "arithmetic_accuracy": 0.9807692307692307,
      "own_input_deviation_median": 0.00019352404352390333,
      "own_input_deviation_max": 0.0031764046845384184,
-     "own_input_deviation_over_0.1pct": 5
+     "own_input_deviation_over_0.1pct": 5,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 5
     }
    },
    "B": {
@@ -148,7 +149,8 @@
      "arithmetic_accuracy": 0.9807692307692307,
      "own_input_deviation_median": 0.00022167926435892816,
      "own_input_deviation_max": 0.008242279987472494,
-     "own_input_deviation_over_0.1pct": 7
+     "own_input_deviation_over_0.1pct": 7,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 7
     }
    },
    "C": {
@@ -211,7 +213,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    },
    "C_tool": {
@@ -274,7 +277,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    },
    "D": {
@@ -334,7 +338,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    }
   },
@@ -559,7 +564,8 @@
      "arithmetic_accuracy": 0.9791666666666666,
      "own_input_deviation_median": 0.00019352404352390333,
      "own_input_deviation_max": 0.0031764046845384184,
-     "own_input_deviation_over_0.1pct": 5
+     "own_input_deviation_over_0.1pct": 5,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 5
     }
    },
    "B": {
@@ -623,7 +629,8 @@
      "arithmetic_accuracy": 0.9791666666666666,
      "own_input_deviation_median": 0.00022167926435892816,
      "own_input_deviation_max": 0.008242279987472494,
-     "own_input_deviation_over_0.1pct": 7
+     "own_input_deviation_over_0.1pct": 7,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 7
     }
    },
    "C": {
@@ -686,7 +693,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    },
    "C_tool": {
@@ -749,7 +757,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    },
    "D": {
@@ -809,7 +818,8 @@
      "arithmetic_accuracy": 1.0,
      "own_input_deviation_median": 0.0,
      "own_input_deviation_max": 0.0,
-     "own_input_deviation_over_0.1pct": 0
+     "own_input_deviation_over_0.1pct": 0,
+     "own_input_deviation_over_0.1pct_beyond_rounding": 0
     }
    }
   },

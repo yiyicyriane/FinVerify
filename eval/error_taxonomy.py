@@ -19,6 +19,7 @@ import csv
 import math
 import statistics
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -117,8 +118,11 @@ def secondary_metrics(ev_rows: List[dict], rules: R.Rules) -> dict:
     with_value = sum(n for k, n in formula.items() if k != "no_value")
     # How far each answer is from the version's own inputs put through the defined formula:
     # 0 for Python (C, C_tool, D); LLM arithmetic shows up here even inside the 1% tolerance.
-    deviations = sorted(R.relative_error(r["predicted_ratio"], c["recomputed"])
-                        for r, c in zip(ev_rows, checks) if c["result"] == "consistent" and c["recomputed"])
+    consistent = [(r, c) for r, c in zip(ev_rows, checks) if c["result"] == "consistent" and c["recomputed"]]
+    deviations = sorted(R.relative_error(r["predicted_ratio"], c["recomputed"]) for r, c in consistent)
+    beyond_rounding = sum(1 for r, c in consistent
+                          if R.relative_error(r["predicted_ratio"], c["recomputed"]) > 0.001
+                          and abs(r["predicted_ratio"] - c["recomputed"]) > rounding_bound(r["predicted_ratio"]))
     hallucinated = sum(1 for i in text_items if i.get("trail") and not i["trail"]["hits_in_cited_statement"])
     return {
         "items_required": len(items),
@@ -137,7 +141,15 @@ def secondary_metrics(ev_rows: List[dict], rules: R.Rules) -> dict:
         "own_input_deviation_median": statistics.median(deviations) if deviations else None,
         "own_input_deviation_max": deviations[-1] if deviations else None,
         "own_input_deviation_over_0.1pct": sum(1 for d in deviations if d > 0.001),
+        "own_input_deviation_over_0.1pct_beyond_rounding": beyond_rounding,
     }
+
+
+def rounding_bound(value: float) -> float:
+    """Half a unit in the last decimal the answer was given with (0.6143 -> 0.00005):
+    a difference this small is display rounding, not an arithmetic error."""
+    exponent = Decimal(repr(float(value))).as_tuple().exponent
+    return 0.5 * 10.0 ** exponent if exponent < 0 else 0.5
 
 
 # --- automatic labels -------------------------------------------------------------------

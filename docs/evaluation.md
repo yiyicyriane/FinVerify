@@ -26,6 +26,21 @@ experiments/toy_filings/expected.json (toy answers)      ┘      error_labels.c
 | `eval/controls.py` | Toy known-answer check, negative control, naive baseline, run-to-run stability. |
 | `eval/stats.py` | Wilson intervals, exact McNemar tests, company-level cluster bootstrap. |
 | `eval/run.py` | Command line entry point; wires the above together. |
+| `eval/figures.py` | Report and slide figures from `summary.json` and `verification.jsonl` (needs matplotlib; `python -m eval.figures`). |
+
+## Figures (`results/<run_id>/eval/figures/`)
+
+| File | Shows |
+|---|---|
+| `fig1_accuracy.png` | final ratio accuracy per version, split into verified and correct-but-unsupported, with 95% Wilson intervals and the naive baseline |
+| `fig2_tolerance.png` | accuracy against the tolerance (0.1% to 5%); the 0.1% end is where LLM arithmetic separates from Python |
+| `fig3_errors.png` | confirmed error labels: final ratio wrong vs hidden errors within 1% |
+| `fig4_arithmetic.png` | for every answer, the gap to its own inputs put through the defined formula; Python is exactly 0 |
+
+Static light-mode PNGs (200 dpi) for print and slides. Colors are the first three
+slots of a colorblind-checked categorical palette plus gray for reference marks;
+identity is never color alone (legends and direct labels), and `summary.md` holds
+every plotted number as the table view.
 
 ## What "verified" means
 
@@ -61,6 +76,8 @@ definition (split, repeat, versions) comes from `manifests/metric_rules.json`.
 `test_eval_controls.py`, `test_eval_stats.py`: hand-made cases and toy filings with
 deliberate mistakes, textbook values for the statistics, and two checks on the real
 run (the oracle D is verified on all 52 headline records and all 24 toy records).
+`test_eval_figures.py` renders all figures in a temporary folder; it is skipped when
+matplotlib is not installed.
 
 ## Known limitations
 

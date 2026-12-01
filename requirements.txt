@@ -2,3 +2,6 @@
 # Ollama itself is installed separately (https://ollama.com) with `ollama pull qwen3:8b`.
 # anthropic is only needed for the optional paid backend (--provider anthropic) and the tests.
 anthropic==2.14.0
+# matplotlib is only needed for the report figures (python -m eval.figures); the
+# evaluation itself (python -m eval.run) is standard library only.
+matplotlib==3.11.2

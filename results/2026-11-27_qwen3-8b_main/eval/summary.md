@@ -54,13 +54,13 @@ Company bootstrap: 7 companies resampled with replacement, 10,000 draws, seed 73
 
 | Version | Extraction (value+period+unit) | Value | Period (year column) | Unit | Period date label | Number in cited row | Formula | Arithmetic | Not in cited statement | Deviation from own inputs (median / max / >0.1%) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A | 96.2% | 96.2% | 100.0% | 100.0% | 90.8% | 99.2% | 100.0% | 98.1% | 0 | 0.019% / 0.318% / 5 |
-| B | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 98.1% | 0 | 0.022% / 0.824% / 7 |
-| C | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 |
-| C_tool | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 |
-| D | 100.0% | 100.0% | 100.0% | n/a | 100.0% | n/a | 100.0% | 100.0% | n/a | 0.000% / 0.000% / 0 |
+| A | 96.2% | 96.2% | 100.0% | 100.0% | 90.8% | 99.2% | 100.0% | 98.1% | 0 | 0.019% / 0.318% / 5 (5 beyond rounding) |
+| B | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 98.1% | 0 | 0.022% / 0.824% / 7 (7 beyond rounding) |
+| C | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 (0 beyond rounding) |
+| C_tool | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 (0 beyond rounding) |
+| D | 100.0% | 100.0% | 100.0% | n/a | 100.0% | n/a | 100.0% | 100.0% | n/a | 0.000% / 0.000% / 0 (0 beyond rounding) |
 
-Rates over the 130 required inputs per version (formula and arithmetic: over records with a value). B, C and C_tool share one extraction per record, so their input columns match by design. D reads XBRL, so unit and cited-row checks do not apply (n/a). Deviation from own inputs: the answer vs the version's own inputs put through the defined formula, over answers consistent within 1%; it isolates arithmetic precision.
+Rates over the 130 required inputs per version (formula and arithmetic: over records with a value). B, C and C_tool share one extraction per record, so their input columns match by design. D reads XBRL, so unit and cited-row checks do not apply (n/a). Deviation from own inputs: the answer vs the version's own inputs put through the defined formula, over answers consistent within 1%; it isolates arithmetic precision. "Beyond rounding": the gap is larger than rounding to the decimals the answer was given with.
 
 ## Error taxonomy: agent failures (final ratio wrong)
 

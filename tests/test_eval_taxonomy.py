@@ -98,6 +98,22 @@ class TaxonomyTests(unittest.TestCase):
         self.assertEqual(s["formula_checks"], {"consistent": 2})
         self.assertEqual(s["own_input_deviation_max"], 0.0)
 
+    def test_rounding_bound(self):
+        self.assertAlmostEqual(T.rounding_bound(0.6143), 0.00005)
+        self.assertAlmostEqual(T.rounding_bound(1.4225673479491567), 0.5e-16)
+        self.assertAlmostEqual(T.rounding_bound(0.25), 0.005)
+
+    def test_deviation_beyond_rounding(self):
+        pred, gt, filing = toy_case("gross_profit_margin")  # inputs give exactly 0.4
+        pred["predicted_ratio"] = 0.40000004   # 1e-5 % off: tiny, not counted
+        a = self.verified(pred, gt, filing)
+        pred, gt, filing = toy_case("gross_profit_margin")
+        pred["predicted_ratio"] = 0.4012       # 0.3% off with 4 decimals: beyond rounding
+        b = self.verified(pred, gt, filing)
+        s = T.secondary_metrics([a, b], self.rules)
+        self.assertEqual(s["own_input_deviation_over_0.1pct"], 1)
+        self.assertEqual(s["own_input_deviation_over_0.1pct_beyond_rounding"], 1)
+
     def test_cases_groups(self):
         good = self.verified(*toy_case("roe"))
         pred, gt, filing = toy_case("current_ratio")

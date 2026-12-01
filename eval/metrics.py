@@ -156,7 +156,8 @@ def _secondary_lines(main: dict, versions: List[str]) -> List[str]:
         s = main["versions"][v]["secondary"]
         nic = "n/a" if s["hallucinated_numbers"] is None else str(s["hallucinated_numbers"])
         dev = (f"{_err(s['own_input_deviation_median'])} / {_err(s['own_input_deviation_max'])} / "
-               f"{s['own_input_deviation_over_0.1pct']}")
+               f"{s['own_input_deviation_over_0.1pct']} ({s['own_input_deviation_over_0.1pct_beyond_rounding']} "
+               "beyond rounding)")
         lines.append(
             f"| {v} | {_pct(s['extraction_accuracy'])} | {_pct(s['value_accuracy'])} "
             f"| {_pct(s['period_selection_accuracy'])} | {_pct(s['unit_accuracy'])} "
@@ -167,7 +168,8 @@ def _secondary_lines(main: dict, versions: List[str]) -> List[str]:
               "with a value). B, C and C_tool share one extraction per record, so their input columns match "
               "by design. D reads XBRL, so unit and cited-row checks do not apply (n/a). "
               "Deviation from own inputs: the answer vs the version's own inputs put through the defined "
-              "formula, over answers consistent within 1%; it isolates arithmetic precision."]
+              "formula, over answers consistent within 1%; it isolates arithmetic precision. \"Beyond "
+              "rounding\": the gap is larger than rounding to the decimals the answer was given with."]
     return lines
 
 

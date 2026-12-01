@@ -17,6 +17,9 @@ venv/
 # IDE
 .idea/
 
+# Personal working notes (not part of the project)
+.devnotes/
+
 # Local AI-assistant workspace and tool settings (not part of the project)
 .ai/
 .claude/

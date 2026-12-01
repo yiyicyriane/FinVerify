@@ -955,7 +955,7 @@
   "agent_failure": {
    "A": {
     "cases": 3,
-    "confirmed": 0,
+    "confirmed": 3,
     "labels": {
      "concept_mapping": 2,
      "arithmetic": 1
@@ -963,7 +963,7 @@
    },
    "B": {
     "cases": 3,
-    "confirmed": 0,
+    "confirmed": 3,
     "labels": {
      "concept_mapping": 2,
      "arithmetic": 1
@@ -971,14 +971,14 @@
    },
    "C": {
     "cases": 2,
-    "confirmed": 0,
+    "confirmed": 2,
     "labels": {
      "concept_mapping": 2
     }
    },
    "C_tool": {
     "cases": 2,
-    "confirmed": 0,
+    "confirmed": 2,
     "labels": {
      "concept_mapping": 2
     }
@@ -992,28 +992,28 @@
   "hidden_error": {
    "A": {
     "cases": 3,
-    "confirmed": 0,
+    "confirmed": 3,
     "labels": {
      "concept_mapping": 3
     }
    },
    "B": {
     "cases": 1,
-    "confirmed": 0,
+    "confirmed": 1,
     "labels": {
      "concept_mapping": 1
     }
    },
    "C": {
     "cases": 1,
-    "confirmed": 0,
+    "confirmed": 1,
     "labels": {
      "concept_mapping": 1
     }
    },
    "C_tool": {
     "cases": 1,
-    "confirmed": 0,
+    "confirmed": 1,
     "labels": {
      "concept_mapping": 1
     }

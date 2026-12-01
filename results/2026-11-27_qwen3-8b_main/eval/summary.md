@@ -38,20 +38,20 @@ Rates over the 130 required inputs per version (formula and arithmetic: over rec
 
 | Version | Cases | Confirmed by a person | localization | concept_mapping | period_selection | unit_scale | formula_definition | arithmetic | abstention | hallucinated_number |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A | 3 | 0/3 |  | 2 |  |  |  | 1 |  |  |
-| B | 3 | 0/3 |  | 2 |  |  |  | 1 |  |  |
-| C | 2 | 0/2 |  | 2 |  |  |  |  |  |  |
-| C_tool | 2 | 0/2 |  | 2 |  |  |  |  |  |  |
+| A | 3 | 3/3 |  | 2 |  |  |  | 1 |  |  |
+| B | 3 | 3/3 |  | 2 |  |  |  | 1 |  |  |
+| C | 2 | 2/2 |  | 2 |  |  |  |  |  |  |
+| C_tool | 2 | 2/2 |  | 2 |  |  |  |  |  |  |
 | D | 0 | 0/0 |  |  |  |  |  |  |  |  |
 
 ## Hidden errors: ratio within tolerance, but an input is wrong or unsupported
 
 | Version | Cases | Confirmed by a person | localization | concept_mapping | period_selection | unit_scale | formula_definition | arithmetic | abstention | hallucinated_number |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A | 3 | 0/3 |  | 3 |  |  |  |  |  |  |
-| B | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
-| C | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
-| C_tool | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
+| A | 3 | 3/3 |  | 3 |  |  |  |  |  |  |
+| B | 1 | 1/1 |  | 1 |  |  |  |  |  |  |
+| C | 1 | 1/1 |  | 1 |  |  |  |  |  |  |
+| C_tool | 1 | 1/1 |  | 1 |  |  |  |  |  |  |
 | D | 0 | 0/0 |  |  |  |  |  |  |  |  |
 
 Multi-label counts. Until a person confirms a case (error_labels.csv, docs/error_annotation.md), its automatic labels are counted.

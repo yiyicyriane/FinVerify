@@ -1,0 +1,194 @@
+"""Headline metrics from verification rows (eval/verifier.py), as defined in
+manifests/metric_rules.json.
+
+Covered here: conditional and end-to-end accuracy, per-ratio accuracy, coverage,
+failure buckets, answer rate, selective accuracy, error sizes, verification-status
+counts and the tolerance sensitivity table. The same function gives the
+robustness row (``exclude_companies``). Confidence intervals and paired tests
+are added separately (eval/stats.py, later phase).
+"""
+
+import math
+import statistics
+from collections import Counter
+from typing import Dict, Iterable, List, Optional, Tuple
+
+from eval import rules as R
+
+
+def _rate(k: int, n: int) -> Optional[float]:
+    return k / n if n else None
+
+
+def _finite(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def summarize(rows: Iterable[dict], rules: R.Rules, *, selected_filings: Dict[str, str],
+              gt_status: Dict[Tuple[str, str], str], versions: List[str], ratios: List[str],
+              exclude_companies: Iterable[str] = ()) -> dict:
+    """Metrics for one record set.
+
+    rows              verification rows of one split and repeat
+    selected_filings  {filing_id: company} that should have been scored
+    gt_status         {(filing_id, ratio): ground_truth_status} from data/ground_truth.json
+    """
+    excluded = set(exclude_companies)
+    selected = {f: c for f, c in selected_filings.items() if c not in excluded}
+    rows = [r for r in rows if r["filing_id"] in selected and r["version"] in versions]
+    by_key = {(r["version"], r["filing_id"], r["ratio"]): r for r in rows}
+
+    # Filing-level preprocessing failure: any version hit leak_check_failed, or a
+    # version produced no prediction at all for the filing. Same for every version.
+    pre_failed = {r["filing_id"] for r in rows if r["verdict"] == "preprocessing_failure"}
+    for f in selected:
+        for v in versions:
+            if any((v, f, ratio) not in by_key for ratio in ratios):
+                pre_failed.add(f)
+    gt_missing = {(f, ratio) for f in selected for ratio in ratios
+                  if gt_status.get((f, ratio)) != R.GT_EVALUABLE_STATUS}
+    evaluable = [(f, ratio) for f in sorted(selected) for ratio in ratios
+                 if f not in pre_failed and (f, ratio) not in gt_missing]
+    evaluated_filings = {f for f in selected
+                         if f not in pre_failed and all((f, r) not in gt_missing for r in ratios)}
+    n_selected_records = len(selected) * len(ratios)
+
+    out = {
+        "rules_version": rules.version,
+        "excluded_companies": sorted(excluded),
+        "filings_selected": len(selected),
+        "filings_evaluated": len(evaluated_filings),
+        "coverage": _rate(len(evaluated_filings), len(selected)),
+        "records_selected": n_selected_records,
+        "records_evaluable": len(evaluable),
+        "failure_buckets": {
+            "ground_truth_mapping_failure": len(gt_missing),
+            "preprocessing_failure": sum(1 for f in pre_failed for _ in ratios),
+            "agent_failure": {},
+        },
+        "versions": {},
+        "sensitivity": {},
+    }
+
+    for v in versions:
+        ev_rows = [by_key[(v, f, ratio)] for f, ratio in evaluable]
+        correct = [r for r in ev_rows if r["verdict"] == "correct"]
+        answered = [r for r in ev_rows if r["status"] in rules.status_category
+                    and rules.status_category[r["status"]] == "scored_by_value"
+                    and _finite(r["predicted_ratio"])]
+        rel = [r["relative_error"] for r in answered if r["relative_error"] is not None]
+        abs_ = [r["absolute_error"] for r in answered if r["absolute_error"] is not None]
+        per_ratio = {}
+        for ratio in ratios:
+            rr = [r for r in ev_rows if r["ratio"] == ratio]
+            k = sum(1 for r in rr if r["verdict"] == "correct")
+            per_ratio[ratio] = {"correct": k, "n": len(rr), "accuracy": _rate(k, len(rr))}
+        out["versions"][v] = {
+            "correct": len(correct),
+            "n_evaluable": len(ev_rows),
+            "conditional_accuracy": _rate(len(correct), len(ev_rows)),
+            "end_to_end_accuracy": _rate(len(correct), n_selected_records),
+            "answered": len(answered),
+            "answer_rate": _rate(len(answered), len(ev_rows)),
+            "selective_accuracy": _rate(len(correct), len(answered)),
+            "verdicts": dict(Counter(r["verdict"] for r in ev_rows)),
+            "verification_status": dict(Counter(r["verification_status"] for r in ev_rows)),
+            "median_relative_error": statistics.median(rel) if rel else None,
+            "max_relative_error": max(rel) if rel else None,
+            "median_absolute_error": statistics.median(abs_) if abs_ else None,
+            "per_ratio": per_ratio,
+        }
+        out["failure_buckets"]["agent_failure"][v] = len(ev_rows) - len(correct)
+
+    for tol in rules.sensitivity:
+        row = {}
+        for v in versions:
+            ev_rows = [by_key[(v, f, ratio)] for f, ratio in evaluable]
+            k = sum(1 for r in ev_rows
+                    if R.verdict(r["status"], r["predicted_ratio"], r["ground_truth_status"],
+                                 r["ground_truth_ratio"], rules, relative=tol) == "correct")
+            row[v] = {"correct": k, "n": len(ev_rows), "accuracy": _rate(k, len(ev_rows))}
+        out["sensitivity"][str(tol)] = row
+    return out
+
+
+# --- markdown ---------------------------------------------------------------------------
+
+def _pct(x) -> str:
+    return "n/a" if x is None else f"{100 * x:.1f}%"
+
+
+def _kn(k, n) -> str:
+    return f"{_pct(_rate(k, n))} ({k}/{n})"
+
+
+def _err(x) -> str:
+    return "n/a" if x is None else f"{100 * x:.3f}%"
+
+
+def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat: int,
+                    oracle_ok: Optional[bool]) -> str:
+    versions = list(main["versions"])
+    ratios = list(next(iter(main["versions"].values()))["per_ratio"]) if versions else []
+    lines = [
+        f"# Evaluation summary: {run_id}",
+        "",
+        f"Split `{split}`, repeat {repeat}. Metric rules {main['rules_version']} "
+        "(manifests/metric_rules.json, docs/metric_rules.md). Generated by `python -m eval.run`.",
+        "",
+        "## Headline: final ratio accuracy (1% relative tolerance)",
+        "",
+        "| Version | Conditional accuracy | End-to-end | Answer rate | Selective accuracy "
+        "| Verified | Correct but unsupported | Median rel. error | Max rel. error |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for v in versions:
+        s = main["versions"][v]
+        vs = s["verification_status"]
+        lines.append(
+            f"| {v} | {_kn(s['correct'], s['n_evaluable'])} | {_pct(s['end_to_end_accuracy'])} "
+            f"| {_pct(s['answer_rate'])} | {_pct(s['selective_accuracy'])} "
+            f"| {vs.get('verified', 0)} | {vs.get('correct_but_unsupported', 0)} "
+            f"| {_err(s['median_relative_error'])} | {_err(s['max_relative_error'])} |")
+    lines += ["", "## Accuracy per ratio", "",
+              "| Version | " + " | ".join(ratios) + " |",
+              "|---|" + "---|" * len(ratios)]
+    for v in versions:
+        pr = main["versions"][v]["per_ratio"]
+        lines.append(f"| {v} | " + " | ".join(_kn(pr[r]["correct"], pr[r]["n"]) for r in ratios) + " |")
+
+    fb = main["failure_buckets"]
+    lines += ["", "## Coverage and failure buckets", "",
+              f"- Coverage: {main['filings_evaluated']}/{main['filings_selected']} filings "
+              f"({_pct(main['coverage'])}); {main['records_evaluable']}/{main['records_selected']} records evaluable",
+              f"- Ground-truth mapping failures: {fb['ground_truth_mapping_failure']} records",
+              f"- Preprocessing failures: {fb['preprocessing_failure']} records",
+              "- Agent failures (evaluable but not correct): "
+              + ", ".join(f"{v} {n}" for v, n in fb["agent_failure"].items()),
+              "", "Verdicts on evaluable records:", ""]
+    for v in versions:
+        verdicts = ", ".join(f"{k} {n}" for k, n in sorted(main["versions"][v]["verdicts"].items()))
+        lines.append(f"- {v}: {verdicts}")
+
+    lines += ["", f"## Robustness: without {', '.join(robust['excluded_companies'])}", "",
+              "| Version | Conditional accuracy |", "|---|---|"]
+    for v in versions:
+        s = robust["versions"][v]
+        lines.append(f"| {v} | {_kn(s['correct'], s['n_evaluable'])} |")
+
+    tols = list(main["sensitivity"])
+    lines += ["", "## Sensitivity to the tolerance (relative)", "",
+              "| Version | " + " | ".join(f"{100 * float(t):g}%" for t in tols) + " |",
+              "|---|" + "---|" * len(tols)]
+    for v in versions:
+        lines.append(f"| {v} | " + " | ".join(
+            _kn(main["sensitivity"][t][v]["correct"], main["sensitivity"][t][v]["n"]) for t in tols) + " |")
+
+    if oracle_ok is not None:
+        lines += ["", "## Oracle check", "",
+                  "- D (XBRL inputs + Python calculator): "
+                  + ("100% as required." if oracle_ok else "NOT 100%: scoring or pipeline bug, results not usable.")]
+    lines += ["", "Verified = ratio correct and every input correct and found in the cited row. "
+              "Correct but unsupported = ratio correct but some input wrong or not where the model cited it.",
+              "No confidence intervals or significance tests yet (later phase).", ""]
+    return "\n".join(lines)

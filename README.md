@@ -105,12 +105,6 @@ evaluation; it reads the committed ground truth, cleaned statements and predicti
 
 ## AI tool use
 
-Claude Code (Anthropic) assisted with writing the experiment code in `agent/`
-(versions, gate, LLM client, prompts), `experiments/`, `tests/` and
-`docs/experiments.md`.
-
-Claude Code (Anthropic) also assisted with writing the evaluation code in `eval/`,
-its tests (`tests/test_eval_*.py`) and `docs/metric_rules.md`,
-`docs/error_annotation.md` and `docs/evaluation.md`. The metric rules and their
-one change, the confirmation of every error label, and the interpretation of the
-results were decided and checked by the team member responsible for the analysis.
+Claude Code (Anthropic) helped write the code, tests and documentation for the
+experiments (`agent/`, `experiments/`) and the evaluation (`eval/`). Design
+decisions, the metric rules and the error labels were made and checked by the team.

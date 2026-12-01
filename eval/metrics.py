@@ -3,7 +3,8 @@ manifests/metric_rules.json.
 
 Covered here: conditional and end-to-end accuracy, per-ratio accuracy, coverage,
 failure buckets, answer rate, selective accuracy, error sizes, verification-status
-counts and the tolerance sensitivity table. The same function gives the
+counts, the tolerance sensitivity table and, per version, the secondary metrics
+from eval/error_taxonomy.py. The same function gives the
 robustness row (``exclude_companies``). Confidence intervals and paired tests
 are added separately (eval/stats.py, later phase).
 """
@@ -14,6 +15,7 @@ from collections import Counter
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from eval import rules as R
+from eval.error_taxonomy import LABELS, secondary_metrics
 
 
 def _rate(k: int, n: int) -> Optional[float]:
@@ -22,6 +24,32 @@ def _rate(k: int, n: int) -> Optional[float]:
 
 def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def evaluable_records(rows: Iterable[dict], *, selected_filings: Dict[str, str],
+                      gt_status: Dict[Tuple[str, str], str], versions: List[str], ratios: List[str],
+                      exclude_companies: Iterable[str] = ()) -> dict:
+    """Which (filing, ratio) records every version is scored on, and why others are not.
+
+    Filing-level preprocessing failure: any version hit leak_check_failed, or a
+    version produced no prediction at all for the filing. Same for every version.
+    """
+    excluded = set(exclude_companies)
+    selected = {f: c for f, c in selected_filings.items() if c not in excluded}
+    rows = [r for r in rows if r["filing_id"] in selected and r["version"] in versions]
+    by_key = {(r["version"], r["filing_id"], r["ratio"]): r for r in rows}
+    pre_failed = {r["filing_id"] for r in rows if r["verdict"] == "preprocessing_failure"}
+    for f in selected:
+        for v in versions:
+            if any((v, f, ratio) not in by_key for ratio in ratios):
+                pre_failed.add(f)
+    gt_missing = {(f, ratio) for f in selected for ratio in ratios
+                  if gt_status.get((f, ratio)) != R.GT_EVALUABLE_STATUS}
+    evaluable = [(f, ratio) for f in sorted(selected) for ratio in ratios
+                 if f not in pre_failed and (f, ratio) not in gt_missing]
+    return {"excluded": excluded, "selected": selected, "by_key": by_key, "pre_failed": pre_failed,
+            "gt_missing": gt_missing, "evaluable": evaluable,
+            "rows": {v: [by_key[(v, f, ratio)] for f, ratio in evaluable] for v in versions}}
 
 
 def summarize(rows: Iterable[dict], rules: R.Rules, *, selected_filings: Dict[str, str],
@@ -33,22 +61,10 @@ def summarize(rows: Iterable[dict], rules: R.Rules, *, selected_filings: Dict[st
     selected_filings  {filing_id: company} that should have been scored
     gt_status         {(filing_id, ratio): ground_truth_status} from data/ground_truth.json
     """
-    excluded = set(exclude_companies)
-    selected = {f: c for f, c in selected_filings.items() if c not in excluded}
-    rows = [r for r in rows if r["filing_id"] in selected and r["version"] in versions]
-    by_key = {(r["version"], r["filing_id"], r["ratio"]): r for r in rows}
-
-    # Filing-level preprocessing failure: any version hit leak_check_failed, or a
-    # version produced no prediction at all for the filing. Same for every version.
-    pre_failed = {r["filing_id"] for r in rows if r["verdict"] == "preprocessing_failure"}
-    for f in selected:
-        for v in versions:
-            if any((v, f, ratio) not in by_key for ratio in ratios):
-                pre_failed.add(f)
-    gt_missing = {(f, ratio) for f in selected for ratio in ratios
-                  if gt_status.get((f, ratio)) != R.GT_EVALUABLE_STATUS}
-    evaluable = [(f, ratio) for f in sorted(selected) for ratio in ratios
-                 if f not in pre_failed and (f, ratio) not in gt_missing]
+    e = evaluable_records(rows, selected_filings=selected_filings, gt_status=gt_status,
+                          versions=versions, ratios=ratios, exclude_companies=exclude_companies)
+    excluded, selected, by_key = e["excluded"], e["selected"], e["by_key"]
+    pre_failed, gt_missing, evaluable = e["pre_failed"], e["gt_missing"], e["evaluable"]
     evaluated_filings = {f for f in selected
                          if f not in pre_failed and all((f, r) not in gt_missing for r in ratios)}
     n_selected_records = len(selected) * len(ratios)
@@ -100,6 +116,7 @@ def summarize(rows: Iterable[dict], rules: R.Rules, *, selected_filings: Dict[st
                 1 for r in ev_rows for i in r.get("items") or []
                 if (i.get("checks") or {}).get("period_label_correct") is False),
             "per_ratio": per_ratio,
+            "secondary": secondary_metrics(ev_rows, rules),
         }
         out["failure_buckets"]["agent_failure"][v] = len(ev_rows) - len(correct)
 
@@ -129,8 +146,54 @@ def _err(x) -> str:
     return "n/a" if x is None else f"{100 * x:.3f}%"
 
 
+def _secondary_lines(main: dict, versions: List[str]) -> List[str]:
+    lines = ["", "## Secondary metrics: inputs and formula", "",
+             "| Version | Extraction (value+period+unit) | Value | Period (year column) | Unit "
+             "| Period date label | Number in cited row | Formula | Arithmetic | Not in cited statement "
+             "| Deviation from own inputs (median / max / >0.1%) |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for v in versions:
+        s = main["versions"][v]["secondary"]
+        nic = "n/a" if s["hallucinated_numbers"] is None else str(s["hallucinated_numbers"])
+        dev = (f"{_err(s['own_input_deviation_median'])} / {_err(s['own_input_deviation_max'])} / "
+               f"{s['own_input_deviation_over_0.1pct']}")
+        lines.append(
+            f"| {v} | {_pct(s['extraction_accuracy'])} | {_pct(s['value_accuracy'])} "
+            f"| {_pct(s['period_selection_accuracy'])} | {_pct(s['unit_accuracy'])} "
+            f"| {_pct(s['period_label_accuracy'])} | {_pct(s['grounding_rate'])} "
+            f"| {_pct(s['formula_accuracy'])} | {_pct(s['arithmetic_accuracy'])} | {nic} | {dev} |")
+    items = main["versions"][versions[0]]["secondary"]["items_required"] if versions else 0
+    lines += ["", f"Rates over the {items} required inputs per version (formula and arithmetic: over records "
+              "with a value). B, C and C_tool share one extraction per record, so their input columns match "
+              "by design. D reads XBRL, so unit and cited-row checks do not apply (n/a). "
+              "Deviation from own inputs: the answer vs the version's own inputs put through the defined "
+              "formula, over answers consistent within 1%; it isolates arithmetic precision."]
+    return lines
+
+
+def _taxonomy_lines(taxonomy: dict, versions: List[str]) -> List[str]:
+    lines = []
+    titles = {"agent_failure": "Error taxonomy: agent failures (final ratio wrong)",
+              "hidden_error": "Hidden errors: ratio within tolerance, but an input is wrong or unsupported"}
+    for group, title in titles.items():
+        per_v = taxonomy.get(group, {})
+        if not any(per_v.get(v, {}).get("cases") for v in versions):
+            continue
+        lines += ["", f"## {title}", "",
+                  "| Version | Cases | Confirmed by a person | " + " | ".join(LABELS) + " |",
+                  "|---|---|---|" + "---|" * len(LABELS)]
+        for v in versions:
+            s = per_v.get(v, {"cases": 0, "confirmed": 0, "labels": {}})
+            lines.append(f"| {v} | {s['cases']} | {s['confirmed']}/{s['cases']} | "
+                         + " | ".join(str(s["labels"].get(l, 0) or "") for l in LABELS) + " |")
+    if lines:
+        lines += ["", "Multi-label counts. Until a person confirms a case (error_labels.csv, "
+                  "docs/error_annotation.md), its automatic labels are counted."]
+    return lines
+
+
 def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat: int,
-                    oracle_ok: Optional[bool]) -> str:
+                    oracle_ok: Optional[bool], taxonomy: Optional[dict] = None) -> str:
     versions = list(main["versions"])
     ratios = list(next(iter(main["versions"].values()))["per_ratio"]) if versions else []
     lines = [
@@ -159,6 +222,10 @@ def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat
     for v in versions:
         pr = main["versions"][v]["per_ratio"]
         lines.append(f"| {v} | " + " | ".join(_kn(pr[r]["correct"], pr[r]["n"]) for r in ratios) + " |")
+
+    lines += _secondary_lines(main, versions)
+    if taxonomy:
+        lines += _taxonomy_lines(taxonomy, versions)
 
     fb = main["failure_buckets"]
     lines += ["", "## Coverage and failure buckets", "",

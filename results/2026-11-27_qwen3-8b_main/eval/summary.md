@@ -22,6 +22,40 @@ Split `test`, repeat 1. Metric rules v1.1 (manifests/metric_rules.json, docs/met
 | C_tool | 100.0% (13/13) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) |
 | D | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) |
 
+## Secondary metrics: inputs and formula
+
+| Version | Extraction (value+period+unit) | Value | Period (year column) | Unit | Period date label | Number in cited row | Formula | Arithmetic | Not in cited statement | Deviation from own inputs (median / max / >0.1%) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | 96.2% | 96.2% | 100.0% | 100.0% | 90.8% | 99.2% | 100.0% | 98.1% | 0 | 0.019% / 0.318% / 5 |
+| B | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 98.1% | 0 | 0.022% / 0.824% / 7 |
+| C | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 |
+| C_tool | 97.7% | 97.7% | 100.0% | 100.0% | 96.9% | 100.0% | 100.0% | 100.0% | 0 | 0.000% / 0.000% / 0 |
+| D | 100.0% | 100.0% | 100.0% | n/a | 100.0% | n/a | 100.0% | 100.0% | n/a | 0.000% / 0.000% / 0 |
+
+Rates over the 130 required inputs per version (formula and arithmetic: over records with a value). B, C and C_tool share one extraction per record, so their input columns match by design. D reads XBRL, so unit and cited-row checks do not apply (n/a). Deviation from own inputs: the answer vs the version's own inputs put through the defined formula, over answers consistent within 1%; it isolates arithmetic precision.
+
+## Error taxonomy: agent failures (final ratio wrong)
+
+| Version | Cases | Confirmed by a person | localization | concept_mapping | period_selection | unit_scale | formula_definition | arithmetic | abstention | hallucinated_number |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | 3 | 0/3 |  | 2 |  |  |  | 1 |  |  |
+| B | 3 | 0/3 |  | 2 |  |  |  | 1 |  |  |
+| C | 2 | 0/2 |  | 2 |  |  |  |  |  |  |
+| C_tool | 2 | 0/2 |  | 2 |  |  |  |  |  |  |
+| D | 0 | 0/0 |  |  |  |  |  |  |  |  |
+
+## Hidden errors: ratio within tolerance, but an input is wrong or unsupported
+
+| Version | Cases | Confirmed by a person | localization | concept_mapping | period_selection | unit_scale | formula_definition | arithmetic | abstention | hallucinated_number |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | 3 | 0/3 |  | 3 |  |  |  |  |  |  |
+| B | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
+| C | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
+| C_tool | 1 | 0/1 |  | 1 |  |  |  |  |  |  |
+| D | 0 | 0/0 |  |  |  |  |  |  |  |  |
+
+Multi-label counts. Until a person confirms a case (error_labels.csv, docs/error_annotation.md), its automatic labels are counted.
+
 ## Coverage and failure buckets
 
 - Coverage: 13/13 filings (100.0%); 52/52 records evaluable

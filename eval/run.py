@@ -6,8 +6,11 @@
 Reads   results/<run_id>/predictions.jsonl, data/ground_truth.json,
         data/cleaned_filings/*.json, manifests/metric_rules.json, manifests/experiment_config.json
 Writes  results/<run_id>/eval/verification.jsonl   one evidence trail per test/dev prediction
-        results/<run_id>/eval/summary.json         headline + robustness metrics
+        results/<run_id>/eval/summary.json         headline + robustness metrics, error taxonomy
         results/<run_id>/eval/summary.md           the same as tables
+        results/<run_id>/eval/error_labels.csv     error cases for a person to label; the person's
+                                                   columns are kept on every re-run
+                                                   (docs/error_annotation.md)
 
 Exit code 1 if the oracle D is not 100% on the headline set (scoring or pipeline bug).
 No LLM is called; the run is deterministic.
@@ -19,7 +22,8 @@ from pathlib import Path
 
 from agent.version_d import load_ground_truth
 from eval import rules as R
-from eval.metrics import render_markdown, summarize
+from eval.error_taxonomy import build_cases, taxonomy_summary, write_sheet
+from eval.metrics import evaluable_records, render_markdown, summarize
 from eval.verifier import verify_record
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,15 +98,23 @@ def main(argv=None) -> int:
         d = main_summary["versions"]["D"]
         oracle_ok = d["n_evaluable"] > 0 and d["correct"] == d["n_evaluable"]
 
+    # Error cases of the headline set -> annotation sheet (a person's labels are kept).
+    ev = evaluable_records(headline_rows, **common)
+    cases = build_cases([r for v in versions for r in ev["rows"][v]], rules)
+    sheet = write_sheet(out_dir / "error_labels.csv", cases)
+    taxonomy = taxonomy_summary(sheet, versions)
+
     summary = {"run_id": args.run_id, "split": head["split"], "repeat_idx": head["repeat_idx"],
-               "oracle_ok": oracle_ok, "headline": main_summary, "robustness": robust_summary}
+               "oracle_ok": oracle_ok, "headline": main_summary, "robustness": robust_summary,
+               "error_taxonomy": taxonomy}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     md = render_markdown(main_summary, robust_summary, run_id=args.run_id, split=head["split"],
-                         repeat=head["repeat_idx"], oracle_ok=oracle_ok)
+                         repeat=head["repeat_idx"], oracle_ok=oracle_ok, taxonomy=taxonomy)
     (out_dir / "summary.md").write_text(md, encoding="utf-8")
     if not args.quiet:
         print(md)
-        print(f"Wrote {out_dir}/verification.jsonl ({len(rows)} rows), summary.json, summary.md")
+        print(f"Wrote {out_dir}/verification.jsonl ({len(rows)} rows), summary.json, summary.md, "
+              f"error_labels.csv ({len(cases)} cases)")
     return 0 if oracle_ok in (None, True) else 1
 
 

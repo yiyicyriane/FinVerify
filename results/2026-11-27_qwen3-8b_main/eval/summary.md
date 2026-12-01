@@ -93,6 +93,54 @@ Inputs whose claimed period date is off by more than 7 days although the number 
 | C_tool | 94.2% (49/52) | 94.2% (49/52) | 96.2% (50/52) | 100.0% (52/52) | 100.0% (52/52) |
 | D | 100.0% (52/52) | 100.0% (52/52) | 100.0% (52/52) | 100.0% (52/52) | 100.0% (52/52) |
 
+## Controls
+
+### Known-answer toy filings (value only, repeat 1)
+
+| Version | Correct | Status as expected | Misses |
+|---|---|---|---|
+| A | 91.7% (22/24) | 21/24 | TOY-NEGEQ roe: got -0.1667 (ok), expected -0.25; TOY-NOCOGS gross_profit_margin: got 0.375 (ok), expected None |
+| B | 95.8% (23/24) | 22/24 | TOY-NEGEQ roe: got -0.1667 (ok), expected -0.25 |
+| C | 95.8% (23/24) | 24/24 | TOY-NEGEQ roe: got -0.16666666666666666 (low_confidence_negative_equity), expected -0.25 |
+| C_tool | 95.8% (23/24) | 24/24 | TOY-NEGEQ roe: got -0.16666666666666666 (low_confidence_negative_equity), expected -0.25 |
+| D | 100.0% (24/24) | 24/24 | none |
+
+### Negative control: predictions scored against other companies' ground truth
+
+| Version | Pairs | Judged correct | False-positive rate |
+|---|---|---|---|
+| A | 576 | 2 | 0.3% |
+| B | 576 | 2 | 0.3% |
+| C | 576 | 2 | 0.3% |
+| C_tool | 576 | 2 | 0.3% |
+| D | 576 | 2 | 0.3% |
+
+Expected near 0: a scorer that is right by coincidence would show up here.
+D uses the true inputs, so its hits are pairs of different companies whose true ratios lie within 1% of each other (AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K; KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K). That is the chance-collision floor of the tolerance, not a scoring bug.
+
+### Naive baseline: leave-one-company-out median
+
+| | Accuracy | current_ratio | gross_profit_margin | roa | roe | Median rel. error |
+|---|---|---|---|---|---|---|
+| Baseline | 0.0% (0/52) | 0.0% (0/13) | 0.0% (0/13) | 0.0% (0/13) | 0.0% (0/13) | 60.579% |
+| A | 94.2% (49/52) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) | 92.3% (12/13) | 0.023% |
+| B | 94.2% (49/52) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) | 92.3% (12/13) | 0.028% |
+| C | 96.2% (50/52) | 100.0% (13/13) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) | 0.000% |
+| C_tool | 96.2% (50/52) | 100.0% (13/13) | 100.0% (13/13) | 92.3% (12/13) | 92.3% (12/13) | 0.000% |
+| D | 100.0% (52/52) | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) | 100.0% (13/13) | 0.000% |
+
+Stand-in for the plan's industry median: the 7 companies are in 7 different industries (docs/metric_rules.md).
+
+### Run-to-run stability (repeats 1, 2, 3)
+
+| Version | Same value in every repeat | Same verdict | Accuracy r1 | Accuracy r2 | Accuracy r3 |
+|---|---|---|---|---|---|
+| A | 52/52 | 52/52 | 94.2% (49/52) | 94.2% (49/52) | 94.2% (49/52) |
+| B | 52/52 | 52/52 | 94.2% (49/52) | 94.2% (49/52) | 94.2% (49/52) |
+| C | 52/52 | 52/52 | 96.2% (50/52) | 96.2% (50/52) | 96.2% (50/52) |
+| C_tool | 52/52 | 52/52 | 96.2% (50/52) | 96.2% (50/52) | 96.2% (50/52) |
+| D | 52/52 | 52/52 | 100.0% (52/52) | 100.0% (52/52) | 100.0% (52/52) |
+
 ## Oracle check
 
 - D (XBRL inputs + Python calculator): 100% as required.

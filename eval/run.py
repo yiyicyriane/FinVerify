@@ -6,7 +6,9 @@
 Reads   results/<run_id>/predictions.jsonl, data/ground_truth.json,
         data/cleaned_filings/*.json, manifests/metric_rules.json, manifests/experiment_config.json
 Writes  results/<run_id>/eval/verification.jsonl   one evidence trail per test/dev prediction
-        results/<run_id>/eval/summary.json         headline + robustness metrics, error taxonomy
+        results/<run_id>/eval/summary.json         headline + robustness metrics, error taxonomy,
+                                                   controls (toys, negative control, naive
+                                                   baseline, run-to-run stability)
         results/<run_id>/eval/summary.md           the same as tables
         results/<run_id>/eval/error_labels.csv     error cases for a person to label; the person's
                                                    columns are kept on every re-run
@@ -22,6 +24,7 @@ from pathlib import Path
 
 from agent.version_d import load_ground_truth
 from eval import rules as R
+from eval.controls import naive_baseline, negative_control, stability, toy_check
 from eval.error_taxonomy import build_cases, taxonomy_summary, write_sheet
 from eval.metrics import evaluable_records, render_markdown, summarize
 from eval.verifier import verify_record
@@ -29,6 +32,7 @@ from eval.verifier import verify_record
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "manifests" / "experiment_config.json"
 CLEANED_DIR = ROOT / "data" / "cleaned_filings"
+TOY_EXPECTED = ROOT / "experiments" / "toy_filings" / "expected.json"
 SCORED_SPLITS = ("test", "dev")  # toys have no XBRL ground truth; they are checked separately
 
 
@@ -104,12 +108,21 @@ def main(argv=None) -> int:
     sheet = write_sheet(out_dir / "error_labels.csv", cases)
     taxonomy = taxonomy_summary(sheet, versions)
 
+    controls = {
+        "toy_check": toy_check(preds, _load_json(TOY_EXPECTED), rules, versions=versions,
+                               repeat=head["repeat_idx"]),
+        "negative_control": negative_control(headline_rows, gt, selected, rules, versions=versions),
+        "naive_baseline": naive_baseline(gt, selected, rules, ratios=ratios),
+        "stability": stability(rows, versions=versions, split=head["split"],
+                               repeats=rules.raw["robustness"]["stability_repeats"]),
+    }
+
     summary = {"run_id": args.run_id, "split": head["split"], "repeat_idx": head["repeat_idx"],
                "oracle_ok": oracle_ok, "headline": main_summary, "robustness": robust_summary,
-               "error_taxonomy": taxonomy}
+               "error_taxonomy": taxonomy, "controls": controls}
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     md = render_markdown(main_summary, robust_summary, run_id=args.run_id, split=head["split"],
-                         repeat=head["repeat_idx"], oracle_ok=oracle_ok, taxonomy=taxonomy)
+                         repeat=head["repeat_idx"], oracle_ok=oracle_ok, taxonomy=taxonomy, controls=controls)
     (out_dir / "summary.md").write_text(md, encoding="utf-8")
     if not args.quiet:
         print(md)

@@ -1051,5 +1051,260 @@
     "labels": {}
    }
   }
+ },
+ "controls": {
+  "toy_check": {
+   "A": {
+    "n": 24,
+    "correct": 22,
+    "accuracy": 0.9166666666666666,
+    "status_matches": 21,
+    "misses": [
+     {
+      "filing_id": "TOY-NEGEQ_2025-12-31_10K",
+      "ratio": "roe",
+      "predicted": -0.1667,
+      "status": "ok",
+      "expected": -0.25,
+      "expected_status": "low_confidence_negative_equity"
+     },
+     {
+      "filing_id": "TOY-NOCOGS_2025-12-31_10K",
+      "ratio": "gross_profit_margin",
+      "predicted": 0.375,
+      "status": "ok",
+      "expected": null,
+      "expected_status": "missing_input"
+     }
+    ]
+   },
+   "B": {
+    "n": 24,
+    "correct": 23,
+    "accuracy": 0.9583333333333334,
+    "status_matches": 22,
+    "misses": [
+     {
+      "filing_id": "TOY-NEGEQ_2025-12-31_10K",
+      "ratio": "roe",
+      "predicted": -0.1667,
+      "status": "ok",
+      "expected": -0.25,
+      "expected_status": "low_confidence_negative_equity"
+     }
+    ]
+   },
+   "C": {
+    "n": 24,
+    "correct": 23,
+    "accuracy": 0.9583333333333334,
+    "status_matches": 24,
+    "misses": [
+     {
+      "filing_id": "TOY-NEGEQ_2025-12-31_10K",
+      "ratio": "roe",
+      "predicted": -0.16666666666666666,
+      "status": "low_confidence_negative_equity",
+      "expected": -0.25,
+      "expected_status": "low_confidence_negative_equity"
+     }
+    ]
+   },
+   "C_tool": {
+    "n": 24,
+    "correct": 23,
+    "accuracy": 0.9583333333333334,
+    "status_matches": 24,
+    "misses": [
+     {
+      "filing_id": "TOY-NEGEQ_2025-12-31_10K",
+      "ratio": "roe",
+      "predicted": -0.16666666666666666,
+      "status": "low_confidence_negative_equity",
+      "expected": -0.25,
+      "expected_status": "low_confidence_negative_equity"
+     }
+    ]
+   },
+   "D": {
+    "n": 24,
+    "correct": 24,
+    "accuracy": 1.0,
+    "status_matches": 24,
+    "misses": []
+   }
+  },
+  "negative_control": {
+   "A": {
+    "pairs": 576,
+    "judged_correct": 2,
+    "false_positive_rate": 0.003472222222222222,
+    "examples": [
+     "AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K",
+     "KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K"
+    ]
+   },
+   "B": {
+    "pairs": 576,
+    "judged_correct": 2,
+    "false_positive_rate": 0.003472222222222222,
+    "examples": [
+     "AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K",
+     "KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K"
+    ]
+   },
+   "C": {
+    "pairs": 576,
+    "judged_correct": 2,
+    "false_positive_rate": 0.003472222222222222,
+    "examples": [
+     "AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K",
+     "KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K"
+    ]
+   },
+   "C_tool": {
+    "pairs": 576,
+    "judged_correct": 2,
+    "false_positive_rate": 0.003472222222222222,
+    "examples": [
+     "AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K",
+     "KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K"
+    ]
+   },
+   "D": {
+    "pairs": 576,
+    "judged_correct": 2,
+    "false_positive_rate": 0.003472222222222222,
+    "examples": [
+     "AAPL_2026-09-26_10K current_ratio vs KO_2024-12-31_10K",
+     "KO_2024-12-31_10K current_ratio vs AAPL_2026-09-26_10K"
+    ]
+   }
+  },
+  "naive_baseline": {
+   "correct": 0,
+   "n": 52,
+   "accuracy": 0.0,
+   "per_ratio": {
+    "current_ratio": {
+     "correct": 0,
+     "n": 13,
+     "accuracy": 0.0
+    },
+    "gross_profit_margin": {
+     "correct": 0,
+     "n": 13,
+     "accuracy": 0.0
+    },
+    "roa": {
+     "correct": 0,
+     "n": 13,
+     "accuracy": 0.0
+    },
+    "roe": {
+     "correct": 0,
+     "n": 13,
+     "accuracy": 0.0
+    }
+   },
+   "median_relative_error": 0.6057885617797538
+  },
+  "stability": {
+   "A": {
+    "records": 52,
+    "same_value": 52,
+    "same_verdict": 52,
+    "accuracy_by_repeat": {
+     "1": {
+      "correct": 49,
+      "n": 52
+     },
+     "2": {
+      "correct": 49,
+      "n": 52
+     },
+     "3": {
+      "correct": 49,
+      "n": 52
+     }
+    }
+   },
+   "B": {
+    "records": 52,
+    "same_value": 52,
+    "same_verdict": 52,
+    "accuracy_by_repeat": {
+     "1": {
+      "correct": 49,
+      "n": 52
+     },
+     "2": {
+      "correct": 49,
+      "n": 52
+     },
+     "3": {
+      "correct": 49,
+      "n": 52
+     }
+    }
+   },
+   "C": {
+    "records": 52,
+    "same_value": 52,
+    "same_verdict": 52,
+    "accuracy_by_repeat": {
+     "1": {
+      "correct": 50,
+      "n": 52
+     },
+     "2": {
+      "correct": 50,
+      "n": 52
+     },
+     "3": {
+      "correct": 50,
+      "n": 52
+     }
+    }
+   },
+   "C_tool": {
+    "records": 52,
+    "same_value": 52,
+    "same_verdict": 52,
+    "accuracy_by_repeat": {
+     "1": {
+      "correct": 50,
+      "n": 52
+     },
+     "2": {
+      "correct": 50,
+      "n": 52
+     },
+     "3": {
+      "correct": 50,
+      "n": 52
+     }
+    }
+   },
+   "D": {
+    "records": 52,
+    "same_value": 52,
+    "same_verdict": 52,
+    "accuracy_by_repeat": {
+     "1": {
+      "correct": 52,
+      "n": 52
+     },
+     "2": {
+      "correct": 52,
+      "n": 52
+     },
+     "3": {
+      "correct": 52,
+      "n": 52
+     }
+    }
+   }
+  }
  }
 }

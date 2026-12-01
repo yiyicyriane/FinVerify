@@ -192,8 +192,63 @@ def _taxonomy_lines(taxonomy: dict, versions: List[str]) -> List[str]:
     return lines
 
 
+def _controls_lines(controls: dict, main: dict, versions: List[str], ratios: List[str]) -> List[str]:
+    lines = ["", "## Controls"]
+    toys = controls.get("toy_check")
+    if toys:
+        lines += ["", "### Known-answer toy filings (value only, repeat 1)", "",
+                  "| Version | Correct | Status as expected | Misses |", "|---|---|---|---|"]
+        for v in versions:
+            t = toys[v]
+            misses = "; ".join(f"{m['filing_id'].split('_')[0]} {m['ratio']}: got {m['predicted']} "
+                               f"({m['status']}), expected {m['expected']}" for m in t["misses"]) or "none"
+            lines.append(f"| {v} | {_kn(t['correct'], t['n'])} | {t['status_matches']}/{t['n']} | {misses} |")
+    neg = controls.get("negative_control")
+    if neg:
+        lines += ["", "### Negative control: predictions scored against other companies' ground truth", "",
+                  "| Version | Pairs | Judged correct | False-positive rate |", "|---|---|---|---|"]
+        for v in versions:
+            n = neg[v]
+            lines.append(f"| {v} | {n['pairs']} | {n['judged_correct']} | {_pct(n['false_positive_rate'])} |")
+        lines += ["", "Expected near 0: a scorer that is right by coincidence would show up here."]
+        d_examples = neg.get("D", {}).get("examples") or []
+        if d_examples:
+            lines.append("D uses the true inputs, so its hits are pairs of different companies whose true "
+                         "ratios lie within 1% of each other (" + "; ".join(d_examples) + "). That is the "
+                         "chance-collision floor of the tolerance, not a scoring bug.")
+    base = controls.get("naive_baseline")
+    if base:
+        lines += ["", "### Naive baseline: leave-one-company-out median", "",
+                  "| | Accuracy | " + " | ".join(ratios) + " | Median rel. error |",
+                  "|---|---|" + "---|" * len(ratios) + "---|",
+                  f"| Baseline | {_kn(base['correct'], base['n'])} | "
+                  + " | ".join(_kn(base["per_ratio"][r]["correct"], base["per_ratio"][r]["n"]) for r in ratios)
+                  + f" | {_err(base['median_relative_error'])} |"]
+        for v in versions:
+            s = main["versions"][v]
+            lines.append(f"| {v} | {_kn(s['correct'], s['n_evaluable'])} | "
+                         + " | ".join(_kn(s["per_ratio"][r]["correct"], s["per_ratio"][r]["n"]) for r in ratios)
+                         + f" | {_err(s['median_relative_error'])} |")
+        lines += ["", "Stand-in for the plan's industry median: the 7 companies are in 7 different "
+                  "industries (docs/metric_rules.md)."]
+    stab = controls.get("stability")
+    if stab:
+        reps = list(next(iter(stab.values()))["accuracy_by_repeat"]) if stab else []
+        lines += ["", f"### Run-to-run stability (repeats {', '.join(reps)})", "",
+                  "| Version | Same value in every repeat | Same verdict | "
+                  + " | ".join(f"Accuracy r{i}" for i in reps) + " |",
+                  "|---|---|---|" + "---|" * len(reps)]
+        for v in versions:
+            s = stab[v]
+            lines.append(f"| {v} | {s['same_value']}/{s['records']} | {s['same_verdict']}/{s['records']} | "
+                         + " | ".join(_kn(s["accuracy_by_repeat"][i]["correct"], s["accuracy_by_repeat"][i]["n"])
+                                      for i in reps) + " |")
+    return lines
+
+
 def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat: int,
-                    oracle_ok: Optional[bool], taxonomy: Optional[dict] = None) -> str:
+                    oracle_ok: Optional[bool], taxonomy: Optional[dict] = None,
+                    controls: Optional[dict] = None) -> str:
     versions = list(main["versions"])
     ratios = list(next(iter(main["versions"].values()))["per_ratio"]) if versions else []
     lines = [
@@ -257,6 +312,8 @@ def render_markdown(main: dict, robust: dict, *, run_id: str, split: str, repeat
         lines.append(f"| {v} | " + " | ".join(
             _kn(main["sensitivity"][t][v]["correct"], main["sensitivity"][t][v]["n"]) for t in tols) + " |")
 
+    if controls:
+        lines += _controls_lines(controls, main, versions, ratios)
     if oracle_ok is not None:
         lines += ["", "## Oracle check", "",
                   "- D (XBRL inputs + Python calculator): "

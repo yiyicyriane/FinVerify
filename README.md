@@ -21,6 +21,15 @@ the statement each number came from.
 | `docs/` | design notes and manual verification records | |
 | `tests/` | offline tests (no model, no network) | |
 
+## Team and division of work
+
+| Member | Part | Main files |
+|---|---|---|
+| Qiuyao Cheng | Filing manifest and ground truth from SEC XBRL: fetching, matching, validation, manual verification | `data/fetch_filings_meta.py`, `data/fetch_xbrl.py`, `data/match_ground_truth.py`, `data/validate_gt.py`, `docs/ground_truth_verification.md` |
+| Yanyan Liang | Data cleaning: extracting the three statements from the 10-K HTML, manual spot checks | `data/clean_filing.py`, `data/cleaned_filings/`, `docs/cleaning_verification.md` |
+| Yun Yang | Experiments: versions A / B / C / C_tool / D, prompts, runner, toy filings | `agent/`, `experiments/`, `docs/experiments.md` |
+| Yiyi Wang | Evaluation and analysis: metric rules, verifier, metrics, error taxonomy, controls, statistics, figures | `eval/`, `docs/metric_rules.md`, `docs/evaluation.md` |
+
 ## Setup
 
 ```bash

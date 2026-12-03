@@ -1,0 +1,125 @@
+{
+  "description": "FinVerify scoring rules for the analysis. Locked before any accuracy number on the test split was computed; the git commit that adds this file is the record of when. Human-readable version with the reasons: docs/metric_rules.md. Supersedes manifests/experiment_config.json -> proposed_metric_rules.",
+  "version": "v1.1",
+  "locked_on": "2026-12-01",
+  "changes": [
+    {
+      "version": "v1.1",
+      "date": "2026-12-01",
+      "after_seeing_results": true,
+      "affects_headline_accuracy": false,
+      "what": "extraction_item.period_correct is now decided by the year column the number was taken from; whether the claimed period_end date is within period_max_days becomes a separate check, period_label_correct.",
+      "why": "HD's income statement header shows only 'Fiscal 2024', with no date, so a model that picks the right column cannot know the exact fiscal year-end and writes e.g. 2024-12-31 instead of 2025-02-02. Under v1 that counted as a period selection error although the right year's number was used. The plan defines period selection as not using another year's number, which is what v1.1 measures."
+    }
+  ],
+
+  "unit_of_analysis": "one (filing x ratio) record; a filing contributes up to 4 records",
+
+  "headline": {
+    "run_id": "2026-11-27_qwen3-8b_main",
+    "split": "test",
+    "repeat_idx": 1,
+    "versions": ["A", "B", "C", "C_tool", "D"],
+    "join_key": ["filing_id", "ratio"],
+    "ground_truth": "data/ground_truth.json"
+  },
+  "robustness": {
+    "exclude_companies": ["AAPL"],
+    "stability_repeats": [1, 2, 3]
+  },
+  "not_in_headline": {
+    "dev": "AAPL_2025-09-27_10K was used for prompt development, so it is never scored as a result",
+    "toy": "toy filings are reported only as the known-answer sanity check"
+  },
+
+  "ratio_tolerance": {
+    "relative": 0.01,
+    "near_zero_threshold": 0.01,
+    "absolute_when_near_zero": 0.0001,
+    "inclusive": true,
+    "float_epsilon": 1e-12,
+    "rule": "correct if |pred - gt| / |gt| <= relative; when |gt| < near_zero_threshold use |pred - gt| <= absolute_when_near_zero instead. The two rules meet exactly at |gt| = 0.01, so the boundary has no jump."
+  },
+  "sensitivity_relative_tolerances": [0.001, 0.005, 0.01, 0.02, 0.05],
+  "no_rescaling": "a predicted ratio is compared as given (decimal, e.g. 0.25); a value off by 100x is wrong, never converted",
+
+  "prediction_status": {
+    "scored_by_value": ["ok", "low_confidence_negative_equity"],
+    "abstained": ["missing_input", "unit_mismatch"],
+    "no_value_given": ["undefined_division"],
+    "pipeline_failure": ["parse_failure", "truncated", "refusal", "api_error", "no_tool_call"],
+    "preprocessing_failure": ["leak_check_failed"],
+    "unknown_status": "stop with an error; never guess a category"
+  },
+  "verdicts": {
+    "correct": "status in scored_by_value, value finite and within ratio_tolerance",
+    "wrong_value": "status in scored_by_value but value outside tolerance, missing or not finite; or status in no_value_given while ground truth has a value",
+    "abstained": "status in abstained (the model or the gate returned no number); counted as not correct",
+    "pipeline_failure": "status in pipeline_failure; counted as not correct",
+    "preprocessing_failure": "status in preprocessing_failure; agent never saw a usable input",
+    "not_evaluable": "ground truth status is not available; excluded from accuracy, counted against coverage"
+  },
+
+  "denominators": {
+    "evaluable_record": "ground_truth_status == available AND the filing passed preprocessing (cleaned, and no leak_check_failed for that filing in any version). Decided per filing, so every version has the same denominator.",
+    "conditional_accuracy": "correct / evaluable records (headline number)",
+    "end_to_end_accuracy": "correct / all selected records (every non-correct record counts as wrong, including GT and preprocessing failures)",
+    "coverage": "filings with all 4 records evaluable / filings selected",
+    "answer_rate": "records with a value (not abstained, not failed) / evaluable records",
+    "selective_accuracy": "correct / records with a value; separates honest abstention from confident wrong answers"
+  },
+  "failure_buckets": {
+    "ground_truth_mapping_failure": "ground_truth_status in mapping_unavailable, ambiguous_context, fetch_failed, not_applicable",
+    "preprocessing_failure": "cleaning failed for the filing, or leak_check_failed",
+    "agent_failure": "evaluable record that is not correct; only these go into the error taxonomy"
+  },
+
+  "extraction_item": {
+    "applies_to": "every input item a version reports (A reports its items too; B, C and C_tool share one extraction per record)",
+    "value_correct": "|value_usd - gt_value| <= 0.5 x the statement's disclosed rounding unit (read from the cleaned filing's unit_note, e.g. $0.5 million for 'In millions'; 'units' if no scale word)",
+    "period_max_days": 7,
+    "period_correct": "the number was taken from the target year's column. Column evidence, first that exists: (1) the cited row, (2) the ground-truth row, (3) any other cell holding the number in the filing's statements. If the number appears nowhere in the text (or the item comes from XBRL), fall back to period_label_correct.",
+    "period_label_correct": "claimed period_end within period_max_days of the ground-truth period_end (52/53-week fiscal years); reported separately as a metadata check, not part of item_correct",
+    "unit_correct": "the claimed scale equals the statement's disclosed scale",
+    "item_correct": "value_correct AND period_correct AND unit_correct (concept is judged through the value: a correct number from the target line)",
+    "extraction_accuracy": "items correct / items required, per version and ratio",
+    "period_selection_accuracy": "items with period_correct / items reported",
+    "period_label_accuracy": "items with period_label_correct / items reported (secondary, metadata only)"
+  },
+  "formula": {
+    "rule": "recompute the ratio from the version's own reported items with the defined formula (agent/calculator.py). If the prediction is within ratio_tolerance of that recomputation, formula and arithmetic are correct. Otherwise, if it matches a listed alternative definition, it is a Formula/Definition error; otherwise an Arithmetic error.",
+    "alternative_definitions": {
+      "roa": ["net_income / total_assets_end", "net_income / total_assets_begin"],
+      "roe": ["net_income / equity_end", "net_income / equity_begin"],
+      "gross_profit_margin": ["(revenue - cost_of_revenue) / cost_of_revenue", "cost_of_revenue / revenue"],
+      "current_ratio": ["current_liabilities / current_assets"]
+    },
+    "by_construction": "C, C_tool and D compute with Python, so formula and arithmetic errors are expected to be 0 there; reported, not assumed"
+  },
+
+  "error_taxonomy": {
+    "labels": ["localization", "concept_mapping", "period_selection", "unit_scale", "formula_definition", "arithmetic"],
+    "multi_label": true,
+    "tracked_separately": ["abstention", "hallucinated_number"],
+    "hallucinated_number": "a reported number that appears nowhere in the statement it cites",
+    "procedure": "automatic pre-labels from the verification trail, then every agent-failure case is checked by a person; the person's label is final"
+  },
+
+  "toy_check": {
+    "rule": "value only, same as experiments/sanity_summary.py: if expected_ratio is null the prediction must have no value; otherwise within ratio_tolerance. Status agreement with expected_status is reported as an extra column."
+  },
+
+  "negative_control": {
+    "rule": "score every headline prediction against the ground truth of every other company's test filing for the same ratio, with the same tolerance; false-positive rate = pairs judged correct / all such pairs, expected near 0. Uses all cross-company pairs, so no random pairing is needed."
+  },
+  "naive_baseline": {
+    "rule": "leave-one-company-out median: for each record predict the median ground-truth ratio of the same ratio over all other companies' test filings, scored with the same tolerance",
+    "why_not_industry_median": "the 7 companies are in 7 different SIC industries, so no in-sample industry median exists and an external benchmark would add an unverified data source"
+  },
+  "statistics": {
+    "confidence_interval": "Wilson score, 95%",
+    "paired_test": "exact McNemar (two-sided binomial on discordant pairs) for A vs C, B vs C, A vs B on the same records",
+    "cluster_bootstrap": "resample companies with replacement, 10000 draws, seed 7380; report percentile 95% CI of accuracy and of accuracy differences; only 7 clusters, so read as rough",
+    "effect_size": "accuracy difference with its CI is reported next to every p-value"
+  }
+}

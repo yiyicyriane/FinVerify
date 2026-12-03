@@ -17,9 +17,16 @@ venv/
 # IDE
 .idea/
 
+# Personal working notes (not part of the project)
+.devnotes/
+
 # Local AI-assistant workspace and tool settings (not part of the project)
 .ai/
 .claude/
+
+# Per-record evaluation trails (2.5 MB, regenerated in about a second by
+# `python -m eval.run`); summary.json and summary.md are committed
+results/*/eval/verification.jsonl
 
 # Raw experiment outputs: LLM responses, cache, logs (regenerable from
 # manifests/experiment_config.json; compact predictions go to results/)
